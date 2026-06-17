@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IBM MQ 架构图</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 40px 24px;
+  }
+
+  .container {
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: #94a3b8;
+    margin-bottom: 48px;
+    font-size: 0.95rem;
+  }
+
+  .diagram-card {
+    background: linear-gradient(135deg, #1e293b, #1a1f35);
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 36px;
+    margin-bottom: 36px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+    transition: border-color 0.2s;
+  }
+
+  .diagram-card:hover {
+    border-color: #475569;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #334155;
+  }
+
+  .card-number {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .card-title {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #f1f5f9;
+  }
+
+  .card-desc {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+
+  .mermaid-wrapper {
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 28px 20px 20px;
+    overflow-x: auto;
+    min-height: 100px;
+  }
+
+  .mermaid-wrapper svg {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+  }
+
+  /* Mermaid dark theme overrides on light bg */
+  .label {
+    color: #1e293b !important;
+    font-weight: 500 !important;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>📡 IBM MQ 架构全景图</h1>
+<p class="subtitle">队列管理器 · 集群 · 队列 · 通道 · 消息传递</p>
+
+<!-- Diagram 1 -->
+<div class="diagram-card">
+  <div class="card-header">
+    <div class="card-number">1</div>
+    <div>
+      <div class="card-title">基础队列管理器 (Queue Manager)</div>
+      <div class="card-desc">队列管理器管理本地队列、通道、监听器，是 MQ 的核心组件</div>
+    </div>
+  </div>
+  <div class="mermaid-wrapper">
+<pre class="mermaid">
+flowchart TB
+    subgraph QM["队列管理器 (Queue Manager)"]
+        direction TB
+        QM_NAME["<b>QM1</b>"]
+        
+        subgraph Queues["本地队列"]
+            Q1[("📥 LOCAL.QUEUE.A")]
+            Q2[("📥 LOCAL.QUEUE.B")]
+            Q3[("📥 LOCAL.QUEUE.C")]
+        end
+
+        subgraph System["系统队列"]
+            SQ1[("⚙ SYSTEM.DEFAULT.LOCAL.QUEUE")]
+            SQ2[("⚙ SYSTEM.CHANNEL.INITQ")]
+            SQ3[("⚙ SYSTEM.COMMAND.INPUT")]
+        end
+
+        subgraph CHL["通道"]
+            CH1["🔗 SENDER.CHL ⟶"]
+            CH2["🔗 ⟵ RECEIVER.CHL"]
+            CH3["🔗 SVRCONN.CHL<br/>(客户端连接)"]
+        end
+
+        subgraph LSN["监听器"]
+            L1["👂 LISTENER.TCP<br/>Port 1414"]
+        end
+    end
+
+    Client["💻 应用/客户端"] <-->|MQCONN / MQPUT / MQGET| QM_NAME
+    QM_NAME --> Q1 & Q2 & Q3
+    L1 -.->|监听端口| CH1 & CH2
+
+    style QM fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px,color:#1e293b
+    style QM_NAME fill:#1a73e8,color:#fff,stroke:none,font-size:16px
+    style Queues fill:#e6f4ea,stroke:#34a853,stroke-width:1px,color:#1e293b
+    style System fill:#fef7e0,stroke:#f9ab00,stroke-width:1px,color:#1e293b
+    style CHL fill:#fce8e6,stroke:#ea4335,stroke-width:1px,color:#1e293b
+    style LSN fill:#f3e8fd,stroke:#9334e6,stroke-width:1px,color:#1e293b
+    style Client fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px,color:#1e293b
+    style Q1 fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style Q2 fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style Q3 fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style SQ1 fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+    style SQ2 fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+    style SQ3 fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+</pre>
+  </div>
+</div>
+
+<!-- Diagram 2 -->
+<div class="diagram-card">
+  <div class="card-header">
+    <div class="card-number">2</div>
+    <div>
+      <div class="card-title">远程队列 &amp; 传输队列 (Remote Queue / Transmission Queue)</div>
+      <div class="card-desc">应用将消息放入远程队列定义，MQ 自动通过传输队列和通道送达目标队列管理器</div>
+    </div>
+  </div>
+  <div class="mermaid-wrapper">
+<pre class="mermaid">
+flowchart LR
+    subgraph QM_A["队列管理器 QMA"]
+        direction TB
+        QMA_NAME["<b>QMA</b>"]
+        RQ["📋 REMOTE.QUEUE.B<br/><i>→ 指向 QMB 上的 QUEUE.B</i>"]
+        TQ["📤 XMIT.Q.QMB<br/>(传输队列)"]
+        SDR["🔗 QMA.TO.QMB<br/>(发送通道)"]
+        APP_A["💻 应用A"]
+    end
+
+    subgraph CHL_LINE["通道 (Channel)"]
+        CH_CONN["──── 网络连接 ────<br/>TCP/IP"]
+    end
+
+    subgraph QM_B["队列管理器 QMB"]
+        direction TB
+        QMB_NAME["<b>QMB</b>"]
+        RCVR["🔗 QMA.TO.QMB<br/>(接收通道)"]
+        LQ["📥 QUEUE.B<br/>(本地队列)"]
+        APP_B["💻 应用B"]
+    end
+
+    APP_A -->|"MQPUT(QUEUE.B)"| RQ
+    RQ -->|"解析远程队列定义"| TQ
+    TQ -->|"读取消息"| SDR
+    SDR -->|"传输消息"| CH_CONN
+    CH_CONN -->|"接收消息"| RCVR
+    RCVR -->|"放入"| LQ
+    LQ -->|"MQGET"| APP_B
+
+    style QM_A fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px,color:#1e293b
+    style QMA_NAME fill:#1a73e8,color:#fff,stroke:none
+    style QM_B fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px,color:#1e293b
+    style QMB_NAME fill:#1a73e8,color:#fff,stroke:none
+    style RQ fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+    style TQ fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style SDR fill:#fce8e6,stroke:#ea4335,color:#1e293b
+    style RCVR fill:#fce8e6,stroke:#ea4335,color:#1e293b
+    style LQ fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style CH_CONN fill:#f3e8fd,stroke:#9334e6,color:#1e293b
+    style APP_A fill:#e8f0fe,stroke:#1a73e8,color:#1e293b
+    style APP_B fill:#e8f0fe,stroke:#1a73e8,color:#1e293b
+</pre>
+  </div>
+</div>
+
+<!-- Diagram 3 -->
+<div class="diagram-card">
+  <div class="card-header">
+    <div class="card-number">3</div>
+    <div>
+      <div class="card-title">经典集群架构 — 双 FR 并列 + 网关 + 多 PR + 外部 QM 接入</div>
+      <div class="card-desc">两个 FR 通过存储库复制彼此同步，并排作为集群控制平面；网关统一接收外部连接，路由到 FR；PR 持有同名集群队列，从 FR 同步集群信息</div>
+    </div>
+  </div>
+  <div class="mermaid-wrapper">
+<pre class="mermaid">
+flowchart LR
+    subgraph Cluster["MQ 集群 (Cluster: MY.CLUSTER)"]
+        CLUSTER_NAME["<b>🔄 MQ 集群</b>"]
+
+        subgraph BODY[" "]
+            direction LR
+
+            subgraph QM_AREA[" "]
+                direction TB
+
+                subgraph FR_ROW["完整存储库 (Full Repository)"]
+                    direction LR
+                    FR1["<b>◆ QM1 (FR)</b><br/>────────────────<br/>📥 LOCAL.QUEUE.1<br/>🔗 CLUSSDR.TO.QM2<br/>🔗 ⟵ CLUSRCVR.FROM.QM2<br/>🔗 CLUSSDR.TO.QM3"]
+                    FR_LINK["⟷ CLUSSDR/RCVR ⟷"]
+                    FR2["<b>◆ QM2 (FR)</b><br/>────────────────<br/>📥 LOCAL.QUEUE.2<br/>🔗 CLUSSDR.TO.QM1<br/>🔗 ⟵ CLUSRCVR.FROM.QM1<br/>🔗 CLUSSDR.TO.QM4"]
+                end
+
+                subgraph PR_ROW["部分存储库 (Partial Repository)"]
+                    direction LR
+                    PR1["<b>◇ QM3 (PR)</b><br/>────────────────<br/>📥 CLUSTER.Q.SHARED<br/>📥 LOCAL.QUEUE.3<br/>🔗 CLUSSDR/RCVR ⟷ QM1"]
+                    PR2["<b>◇ QM4 (PR)</b><br/>────────────────<br/>📥 CLUSTER.Q.SHARED<br/>📥 LOCAL.QUEUE.4<br/>🔗 CLUSSDR/RCVR ⟷ QM2"]
+                end
+
+                FR1 --- FR2
+                FR1 --> PR1
+                FR2 --> PR2
+            end
+
+            GATEWAY["🚪 网关 (Gateway)<br/>─────────────────<br/>🔗 RCVR ← 外部 QM<br/>🔒 CHLAUTH 安全认证<br/>🔗 CLUSSDR → FR1<br/>🔗 CLUSSDR → FR2"]
+        end
+
+        GATEWAY --> FR1
+        GATEWAY --> FR2
+    end
+
+    subgraph External_Area["集群外部"]
+        QM5["<b>◇ QM5 (外部接入)</b><br/>─────────────────<br/>📥 LOCAL.QUEUE.5<br/>🔗 SDR → Gateway<br/>🔗 RCVR ← Gateway<br/>📋 REMOTE.Q.SHARED"]
+    end
+
+    QM5 -->|"SDR"| GATEWAY
+
+    style Cluster fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px,stroke-dasharray:8 4,color:#1e293b
+    style CLUSTER_NAME fill:#1a73e8,color:#fff,stroke:none
+    style BODY fill:none,stroke:none
+    style QM_AREA fill:none,stroke:none
+    style GATEWAY fill:#f3e8fd,stroke:#9334e6,stroke-width:2px,color:#1e293b
+    style FR_ROW fill:#e6f4ea,stroke:#34a853,stroke-width:2px,color:#1e293b
+    style PR_ROW fill:#fef7e0,stroke:#f9ab00,stroke-width:2px,color:#1e293b
+    style FR_LINK fill:transparent,stroke:none,color:#1e293b
+    style FR1 fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style FR2 fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style PR1 fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+    style PR2 fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+    style External_Area fill:#f1f5f9,stroke:#64748b,stroke-width:2px,stroke-dasharray:6 3,color:#1e293b
+    style QM5 fill:#fce8e6,stroke:#ea4335,stroke-width:2px,color:#1e293b
+</pre>
+  </div>
+</div>
+
+<!-- Diagram 4 -->
+<div class="diagram-card">
+  <div class="card-header">
+    <div class="card-number">4</div>
+    <div>
+      <div class="card-title">MQ 通道类型详解 (Channel Types)</div>
+      <div class="card-desc">通道是队列管理器之间的通信载体，不同类型用于不同的通信模式</div>
+    </div>
+  </div>
+  <div class="mermaid-wrapper">
+<pre class="mermaid">
+flowchart TB
+    subgraph Types["通道类型"]
+        direction TB
+        
+        SDR["<b>发送通道</b><br/>SENDER<br/>主动建立连接<br/>将消息推送给接收方"]
+        RCVR["<b>接收通道</b><br/>RECEIVER<br/>被动接受连接<br/>从发送方接收消息"]
+        RQSTR["<b>请求通道</b><br/>REQUESTER<br/>主动请求连接<br/>从远程拉取消息"]
+        SVRCONN["<b>服务连接</b><br/>SVRCONN<br/>允许应用客户端<br/>连接到队列管理器"]
+        CLUSSDR["<b>集群发送通道</b><br/>CLUSSDR<br/>集群内主动发起连接<br/>自动发现集群信息"]
+        CLUSRCVR["<b>集群接收通道</b><br/>CLUSRCVR<br/>集群内被动接受连接<br/>公布自身到集群"]
+
+        subgraph Pair["典型成对使用"]
+            P1["SENDER ⇄ RECEIVER"]
+            P2["CLUSSDR ⇄ CLUSRCVR"]
+        end
+
+        subgraph Special["特殊用途"]
+            SP1["SERVER → Requester<br/>(服务器-请求者模式)"]
+            SP2["SVRCONN<br/>(应用客户端直连)"]
+        end
+    end
+
+    SDR --> P1
+    RCVR --> P1
+    CLUSSDR --> P2
+    CLUSRCVR --> P2
+    RQSTR --> SP1
+    SVRCONN --> SP2
+
+    style Types fill:#f3e8fd,stroke:#9334e6,stroke-width:2px,color:#1e293b
+    style SDR fill:#fce8e6,stroke:#ea4335,color:#1e293b
+    style RCVR fill:#fce8e6,stroke:#ea4335,color:#1e293b
+    style RQSTR fill:#fce8e6,stroke:#ea4335,color:#1e293b
+    style SVRCONN fill:#fce8e6,stroke:#ea4335,color:#1e293b
+    style CLUSSDR fill:#fce8e6,stroke:#ea4335,color:#1e293b
+    style CLUSRCVR fill:#fce8e6,stroke:#ea4335,color:#1e293b
+    style Pair fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style Special fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+    style P1 fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style P2 fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style SP1 fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+    style SP2 fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+</pre>
+  </div>
+</div>
+
+<!-- Diagram 5 -->
+<div class="diagram-card">
+  <div class="card-number">5</div>
+  <div>
+    <div class="card-title">完整 MQ 拓扑 — 基于集群架构的应用消息流</div>
+    <div class="card-desc">基于图 3 的双 FR + 网关 + 多 PR 集群架构，展示应用端到端消息流转：内部应用直接访问集群队列，外部 QM 通过网关连接到 PR</div>
+  </div>
+  <div class="mermaid-wrapper">
+<pre class="mermaid">
+flowchart TB
+    subgraph APP["应用层"]
+        APP1["💻 应用 A<br/>MQPUT 下单"]
+        APP2["💻 应用 B<br/>MQGET 处理订单"]
+    end
+
+    subgraph CLUSTER["MQ 集群 (PROD.CLUSTER)"]
+        direction TB
+        CLUSTER_TITLE["<b>🔄 MQ 集群</b>"]
+
+        subgraph MAIN[" "]
+            direction LR
+
+            subgraph QM_COL[" "]
+                direction TB
+
+                subgraph FR_ROW["完整存储库 (Full Repository)"]
+                    direction LR
+                    FR1["<b>◆ QM1 (FR)</b><br/>────────────────<br/>📥 LOCAL.Q.1<br/>📥 CLUSTER.Q.ORDER<br/>🔗 CLUSSDR.TO.QM2<br/>🔗 CLUSSDR.TO.QM3"]
+                    FR_LINK["⟷ CLUSSDR/RCVR ⟷"]
+                    FR2["<b>◆ QM2 (FR)</b><br/>────────────────<br/>📥 LOCAL.Q.2<br/>📥 CLUSTER.Q.ORDER<br/>🔗 CLUSSDR.TO.QM1<br/>🔗 CLUSSDR.TO.QM4"]
+                end
+
+                subgraph PR_ROW["部分存储库 (Partial Repository)"]
+                    direction LR
+                    PR1["<b>◇ QM3 (PR)</b><br/>────────────────<br/>📥 CLUSTER.Q.ORDER<br/>📥 LOCAL.QUEUE.3"]
+                    PR2["<b>◇ QM4 (PR)</b><br/>────────────────<br/>📥 CLUSTER.Q.ORDER<br/>📥 LOCAL.QUEUE.4"]
+                end
+
+                FR1 --- FR2
+                FR1 --> PR1
+                FR2 --> PR2
+            end
+
+            GATEWAY["🚪 网关 (Gateway)<br/>─────────────────<br/>🔗 RCVR ← 外部 QM<br/>🔗 CLUSSDR → PR"]
+        end
+
+        GATEWAY --> PR1
+        GATEWAY --> PR2
+    end
+
+    subgraph External_Area["外部网络"]
+        QM5["<b>◇ QM5 (外部系统)</b><br/>─────────────────<br/>📥 LOCAL.QUEUE.5<br/>🔗 SDR → Gateway<br/>📋 REMOTE.Q.ORDER"]
+    end
+
+    APP1 -->|"① MQPUT"| PR1
+    APP1 -.->|"①' 集群路由"| PR2
+
+    FR1 --> PR1
+    FR2 --> PR2
+
+    PR1 -->|"② MQGET"| APP2
+    PR2 -->|"②' MQGET"| APP2
+
+    QM5 -->|"③ SDR"| GATEWAY
+    GATEWAY -->|"④ CLUSSDR<br/>转发到 PR"| PR1
+    GATEWAY -.->|"④' CLUSSDR"| PR2
+
+    style APP fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b
+    style APP1 fill:#e8f0fe,stroke:#1a73e8,color:#1e293b
+    style APP2 fill:#e8f0fe,stroke:#1a73e8,color:#1e293b
+    style CLUSTER fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px,stroke-dasharray:8 4,color:#1e293b
+    style CLUSTER_TITLE fill:#1a73e8,color:#fff,stroke:none
+    style MAIN fill:none,stroke:none
+    style QM_COL fill:none,stroke:none
+    style GATEWAY fill:#f3e8fd,stroke:#9334e6,stroke-width:2px,color:#1e293b
+    style FR_ROW fill:#e6f4ea,stroke:#34a853,stroke-width:2px,color:#1e293b
+    style PR_ROW fill:#fef7e0,stroke:#f9ab00,stroke-width:2px,color:#1e293b
+    style FR_LINK fill:transparent,stroke:none,color:#1e293b
+    style FR1 fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style FR2 fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style PR1 fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+    style PR2 fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+    style External_Area fill:#f1f5f9,stroke:#64748b,stroke-width:2px,stroke-dasharray:6 3,color:#1e293b
+    style QM5 fill:#fce8e6,stroke:#ea4335,stroke-width:2px,color:#1e293b
+</pre>
+  </div>
+</div>
+
+<!-- Diagram 6 -->
+<div class="diagram-card">
+  <div class="card-header">
+    <div class="card-number">6</div>
+    <div>
+      <div class="card-title">CCDT 与 MQ Client 连接机制 (CCDT &amp; Client Connection)</div>
+      <div class="card-desc">MQ 客户端通过 CCDT 文件获取通道定义，通过 SVRCONN 通道连接到不同的队列管理器</div>
+    </div>
+  </div>
+  <div class="mermaid-wrapper">
+<pre class="mermaid">
+flowchart LR
+    subgraph CLIENT["MQ 客户端"]
+        APP_CLIENT["💻 MQ Client 应用<br/>MQCONN / MQPUT / MQGET"]
+        CCDT_FILE["📄 CCDT 文件<br/>(Channel Definition Table)<br/>───────<br/>🔗 CHL.SVRCONN1<br/>  CONNAME: qm1.example.com(1414)<br/>🔗 CHL.SVRCONN2<br/>  CONNAME: qm2.example.com(1424)<br/>🔗 CHL.SVRCONN3<br/>  CONNAME: qm3.example.com(1434)"]
+    end
+
+    subgraph QMS["队列管理器集群"]
+        direction TB
+        QM1["<b>◆ QM1</b><br/>LISTENER: 1414<br/>📥 QUEUE.A"]
+        QM2["<b>◆ QM2</b><br/>LISTENER: 1424<br/>📥 QUEUE.B"]
+        QM3["<b>◆ QM3</b><br/>LISTENER: 1434<br/>📥 QUEUE.C"]
+    end
+
+    APP_CLIENT -->|"① 读取 CCDT"| CCDT_FILE
+    CCDT_FILE -->|"② 选取 QM1"| QM1
+    CCDT_FILE -.->|"②' 或选取 QM2"| QM2
+    CCDT_FILE -.->|"②'' 或选取 QM3"| QM3
+
+    style CLIENT fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px,color:#1e293b
+    style APP_CLIENT fill:#e8f0fe,stroke:#1a73e8,color:#1e293b
+    style CCDT_FILE fill:#e6f4ea,stroke:#34a853,stroke-width:2px,color:#1e293b
+    style QMS fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b
+    style QM1 fill:#e6f4ea,stroke:#34a853,color:#1e293b
+    style QM2 fill:#fef7e0,stroke:#f9ab00,color:#1e293b
+    style QM3 fill:#fce8e6,stroke:#ea4335,color:#1e293b
+</pre>
+  </div>
+</div>
+
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'neutral',
+    themeVariables: {
+      fontFamily: '"Noto Sans SC", system-ui, sans-serif',
+      fontSize: '22px',
+      primaryColor: '#3b82f6',
+      primaryTextColor: '#1e293b',
+      primaryBorderColor: '#2563eb',
+      lineColor: '#64748b',
+      secondaryColor: '#f1f5f9',
+      tertiaryColor: '#e2e8f0',
+      mainBkg: '#ffffff',
+      nodeBorder: '#cbd5e1',
+      clusterBkg: '#f8fafc',
+      clusterBorder: '#94a3b8',
+    },
+    flowchart: {
+      useMaxWidth: true,
+      htmlLabels: true,
+      curve: 'basis',
+    }
+  });
+</script>
+</body>
+</html>
